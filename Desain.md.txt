@@ -1,0 +1,26 @@
+Desain Sistem: Serah Terima Lot Mangga Berbasis Smart Contract
+
+1. Rumusan Masalah
+Koperasi dan rumah kemas membutuhkan mekanisme pencatatan bersama yang objektif untuk memastikan pihak mana yang sedang memegang tanggung jawab fisik maupun administratif atas suatu lot mangga selama distribusi. Pencatatan terpisah rawan memicu sengketa mengenai waktu perpindahan tanggung jawab ketika terjadi kerusakan atau ketidaksesuaian pengiriman.
+
+2. Aktor, Izin, dan Aturan Status
+Seluruh pembatasan izin dan transisi status ditegakkan langsung di dalam smart contract `MangoHandover.sol`:
+
+| Aktor | Fungsi yang Diizinkan | Aturan & Batasan |
+| :--- | :--- | :--- |
+| **Koperasi** | `ajukanSerahTerima(kodeLot, rumahKemas)` | Mendaftarkan kode lot unik dan menunjuk alamat rumah kemas tujuan. Tidak boleh menunjuk dirinya sendiri atau menyetujui pengajuannya sendiri. |
+| **Rumah Kemas** | `terimaSerahTerima(kodeLot)` & `tolakSerahTerima(kodeLot)` | Hanya alamat rumah kemas yang ditunjuk pada lot tersebut yang dapat memproses lot berstatus `DIAJUKAN`. |
+| **Publik / Auditor** | `lots(kodeLot)` | Membaca status, alamat pihak terkait, dan penanggung jawab aktif secara transparan. |
+
+**Alur Perubahan Status & Tanggung Jawab:**
+1. `NONE` $\rightarrow$ `DIAJUKAN`: Koperasi mengajukan serah terima; `penanggungJawab` **tetap alamat Koperasi**.
+2. `DIAJUKAN` $\rightarrow$ `DITERIMA`: Rumah kemas menyetujui serah terima; `penanggungJawab` **berpindah menjadi alamat Rumah Kemas**.
+3. `DIAJUKAN` $\rightarrow$ `DITOLAK`: Rumah kemas menolak serah terima; status menjadi `DITOLAK` dan `penanggungJawab` **tetap pada alamat Koperasi**.
+
+3. Pemisahan Data On-Chain dan Off-Chain
+**On-Chain:** `kodeLot` (`bytes32`), alamat `koperasi`, alamat `rumahKemas`, alamat `penanggungJawab`, `status`, dan `updatedAt` (timestamp blok).
+**Off-Chain:** Foto kondisi fisik mangga, laporan uji mutu/kadar brix, surat jalan, serta identitas pribadi petani.
+
+4. Asumsi Kepercayaan dan Perbandingan dengan Database Ber-Audit Log
+**Asumsi Kepercayaan:** Konfirmasi digital pada smart contract hanya membuktikan kesepakatan perpindahan tanggung jawab antar-alamat dompet, bukan bukti kualitas fisik buah atau keaslian asal kebun.
+**Perbandingan Arsitektur:** Database terpusat dengan *audit log* menawarkan biaya transaksi nol dan latensi milidetik, tetapi log audit berada di bawah kendali administrator tunggal sehingga rentan dimanipulasi saat terjadi sengketa antar-organisasi. Smart contract dipilih karena koperasi dan rumah kemas adalah dua entitas independen yang membutuhkan aturan perpindahan tanggung jawab yang netral dan tidak dapat diubah sepihak.

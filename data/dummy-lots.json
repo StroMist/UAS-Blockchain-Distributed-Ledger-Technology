@@ -1,0 +1,32 @@
+[
+  {
+    "kodeLot": "LOT-MANGGA-01",
+    "varietas": "Harumanis",
+    "beratKg": 500,
+    "catatanOffChain": "Panen Blok A - Grade A (Foto & Uji Mutu tersimpan di server koperasi)"
+  },
+  {
+    "kodeLot": "LOT-MANGGA-02",
+    "varietas": "Gedong Gincu",
+    "beratKg": 350,
+    "catatanOffChain": "Panen Blok B - Grade A"
+  },
+  {
+    "kodeLot": "LOT-MANGGA-03",
+    "varietas": "Manalagi",
+    "beratKg": 420,
+    "catatanOffChain": "Panen Blok C - Grade B"
+  },
+  {
+    "kodeLot": "LOT-MANGGA-04",
+    "varietas": "Harumanis",
+    "beratKg": 600,
+    "catatanOffChain": "Panen Blok D - Grade A"
+  },
+  {
+    "kodeLot": "LOT-MANGGA-05",
+    "varietas": "Gedong Gincu",
+    "beratKg": 480,
+    "catatanOffChain": "Panen Blok E - Grade A"
+  }
+]

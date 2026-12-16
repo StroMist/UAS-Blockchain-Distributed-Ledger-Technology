@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Capstone - Serah Terima Lot Mangga</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 820px; margin: 24px auto; padding: 0 16px; background: #f8fafc; color: #0f172a; }
+    .card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    h1 { font-size: 1.4rem; margin-bottom: 4px; }
+    h2 { font-size: 1.1rem; margin-top: 0; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+    label { display: block; font-size: 0.9rem; font-weight: 600; margin-top: 10px; }
+    input, select { width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #94a3b8; border-radius: 4px; box-sizing: border-box; }
+    button { margin-top: 12px; padding: 9px 14px; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; background: #16a34a; color: white; }
+    button.secondary { background: #2563eb; }
+    button.danger { background: #dc2626; }
+    pre { background: #0f172a; color: #38bdf8; padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <h1>Serah Terima Lot Mangga (On-Chain)</h1>
+  <p style="font-size:0.85rem; color:#475569;">Terhubung ke Hardhat Local Node (<code>http://127.0.0.1:8545</code>)</p>
+
+  <div class="card">
+    <h2>1. Konfigurasi Kontrak & Aktor Aktif</h2>
+    <label>Alamat Kontrak MangoHandover:</label>
+    <input type="text" id="contractAddress" placeholder="0x5FbDB2315678afecb367f032d93F642f64180aa3" />
+
+    <label>Pilih Aktor Pengirim Transaksi (Signer):</label>
+    <select id="actorSelect">
+      <option value="0">Account #0 — Koperasi</option>
+      <option value="1">Account #1 — Rumah Kemas</option>
+      <option value="2">Account #2 — Pihak Luar (Stranger)</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <h2>2. Aksi Koperasi: Ajukan Serah Terima</h2>
+    <label>Kode Lot (Teks akan di-hash menjadi bytes32):</label>
+    <input type="text" id="submitLotId" value="LOT-MANGGA-DEMO-01" />
+    <label>Alamat Rumah Kemas Tujuan (Default Account #1):</label>
+    <input type="text" id="rumahKemasAddr" value="0x70997970C51812dc3A010C7d01b50e0d17dc79C8" />
+    <button onclick="ajukanSerahTerima()">Ajukan Serah Terima</button>
+  </div>
+
+  <div class="card">
+    <h2>3. Aksi Rumah Kemas: Verifikasi & Keputusan</h2>
+    <label>Kode Lot:</label>
+    <input type="text" id="actionLotId" value="LOT-MANGGA-DEMO-01" />
+    <button class="secondary" onclick="terimaSerahTerima()">Terima Serah Terima</button>
+    <button class="danger" onclick="tolakSerahTerima()">Tolak Serah Terima</button>
+  </div>
+
+  <div class="card">
+    <h2>4. Inspeksi Status & Penanggung Jawab Lot</h2>
+    <label>Kode Lot:</label>
+    <input type="text" id="queryLotId" value="LOT-MANGGA-DEMO-01" />
+    <button class="secondary" onclick="cekLot()">Cek Data On-Chain</button>
+    <pre id="outputBox">Siap menjalankan demo...</pre>
+  </div>
+
+  <script>
+    const ABI = [
+      "function ajukanSerahTerima(bytes32 kodeLot, address rumahKemas) external",
+      "function terimaSerahTerima(bytes32 kodeLot) external",
+      "function tolakSerahTerima(bytes32 kodeLot) external",
+      "function lots(bytes32) view returns (bytes32 kodeLot, address koperasi, address rumahKemas, address penanggungJawab, uint8 status, uint64 updatedAt)",
+      "error EmptyLotCode()",
+      "error ZeroAddress()",
+      "error SameParty()",
+      "error LotAlreadyExists(bytes32 kodeLot)",
+      "error UnauthorizedCaller(address caller, address expected)",
+      "error InvalidLotStatus(bytes32 kodeLot, uint8 expected, uint8 actual)"
+    ];
+
+    const STATUS_LABELS = ["NONE (Belum Terdaftar)", "DIAJUKAN", "DITERIMA", "DITOLAK"];
+    const provider = new ethers.JsonRpcProvider("http://127.0.0.1:8545");
+
+    async function getContract() {
+      const addr = document.getElementById("contractAddress").value.trim();
+      if (!addr) throw new Error("Masukkan alamat kontrak terlebih dahulu.");
+      const actorIndex = Number(document.getElementById("actorSelect").value);
+      const signer = await provider.getSigner(actorIndex);
+      return new ethers.Contract(addr, ABI, signer);
+    }
+
+    function log(msg) {
+      document.getElementById("outputBox").textContent = msg;
+    }
+
+    async function ajukanSerahTerima() {
+      try {
+        const contract = await getContract();
+        const lotText = document.getElementById("submitLotId").value.trim();
+        const kodeLot = ethers.id(lotText);
+        const rk = document.getElementById("rumahKemasAddr").value.trim();
+
+        const tx = await contract.ajukanSerahTerima(kodeLot, rk);
+        const receipt = await tx.wait();
+        log(`SUKSES AJUKAN SERAH TERIMA\nTx Hash: ${receipt.hash}\nKode Lot (bytes32): ${kodeLot}`);
+        await cekLot();
+      } catch (err) {
+        log(`TRANSAKSI DITOLAK (REVERT):\n${err.reason || err.shortMessage || err.message}`);
+      }
+    }
+
+    async function terimaSerahTerima() {
+      try {
+        const contract = await getContract();
+        const kodeLot = ethers.id(document.getElementById("actionLotId").value.trim());
+        const tx = await contract.terimaSerahTerima(kodeLot);
+        const receipt = await tx.wait();
+        log(`SUKSES TERIMA SERAH TERIMA\nTx Hash: ${receipt.hash}`);
+        await cekLot();
+      } catch (err) {
+        log(`TRANSAKSI DITOLAK (REVERT):\n${err.reason || err.shortMessage || err.message}`);
+      }
+    }
+
+    async function tolakSerahTerima() {
+      try {
+        const contract = await getContract();
+        const kodeLot = ethers.id(document.getElementById("actionLotId").value.trim());
+        const tx = await contract.tolakSerahTerima(kodeLot);
+        const receipt = await tx.wait();
+        log(`SUKSES TOLAK SERAH TERIMA\nTx Hash: ${receipt.hash}`);
+        await cekLot();
+      } catch (err) {
+        log(`TRANSAKSI DITOLAK (REVERT):\n${err.reason || err.shortMessage || err.message}`);
+      }
+    }
+
+    async function cekLot() {
+      try {
+        const contract = await getContract();
+        const lotText = document.getElementById("queryLotId").value.trim();
+        const kodeLot = ethers.id(lotText);
+        const data = await contract.lots(kodeLot);
+
+        log(
+          `DATA LOT ON-CHAIN (${lotText}):\n` +
+          `- Hash Kode Lot    : ${kodeLot}\n` +
+          `- Koperasi         : ${data.koperasi}\n` +
+          `- Rumah Kemas      : ${data.rumahKemas}\n` +
+          `- Penanggung Jawab : ${data.penanggungJawab}\n` +
+          `- Status           : ${STATUS_LABELS[Number(data.status)]}\n` +
+          `- Updated At       : ${data.updatedAt}`
+        );
+      } catch (err) {
+        log(`GAGAL MEMBACA DATA:\n${err.message}`);
+      }
+    }
+  </script>
+</body>
+</html>
